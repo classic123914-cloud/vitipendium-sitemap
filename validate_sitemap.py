@@ -12,8 +12,13 @@ MAX_BYTES = 50 * 1024 * 1024
 REQUIRED = {
     "https://www.vitipendium.de/Hauptseite",
     "https://www.vitipendium.de/Weinrecht_f%C3%BCr_Schule_und_Praxis_in_Rheinland-Pfalz",
+    # Verified canonical live pages, 2026-12-24. Review deliberately if renamed.
+    "https://www.vitipendium.de/Weinlagen_in_Rheinland-Pfalz_%E2%80%93_Einzellagen_mit_mehreren_Gemeinden_oder_Ortsteilen",
+    "https://www.vitipendium.de/Herkunftsangaben_ab_Jahrgang_2026_%E2%80%93_Kurzfassung_in_Bildern",
+    "https://www.vitipendium.de/Vortr%C3%A4ge_und_Schaubilder",
+    "https://www.vitipendium.de/EU-Verpackungsverordnung_(PPWR)_in_der_Weinwirtschaft",
+    "https://www.vitipendium.de/PPWR_im_Weinbaubetrieb_%E2%80%93_Kurzfassung_in_Bildern",
 }
-WEINLAGEN_PREFIX = "https://www.vitipendium.de/Weinlagen_in_Rheinland-Pfalz"
 
 
 def urls_from(path):
@@ -59,8 +64,6 @@ def validate(previous, candidate, status):
     print(f"Validated {len(new)} URLs; {len(added)} added, {len(missing)} removed.")
     if missing:
         print("Removed URLs (first 20): " + json.dumps(sorted(missing)[:20], ensure_ascii=True))
-    if not any(x.startswith(WEINLAGEN_PREFIX) for x in new):
-        print("::warning::New Weinlagen article not yet in candidate; check actual canonical title/indexability.")
     return len(new)
 
 
