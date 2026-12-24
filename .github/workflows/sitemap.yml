@@ -15,15 +15,26 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Automatische Tests
+        run: |
+          node --test build-sitemap.test.mjs
+          python3 -m unittest test_validate_sitemap
       - name: Sitemap aus der öffentlichen Wiki-API erzeugen
         run: node build-sitemap.mjs
+      - name: Letzte veröffentlichte Sitemap als Vergleich sichern
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 2 --retry-max-time 60 \
+            https://classic123914-cloud.github.io/vitipendium-sitemap/sitemap.xml \
+            --output "$RUNNER_TEMP/previous-sitemap.xml"
+      - name: Vollständigkeit und XML prüfen
+        run: python3 validate_sitemap.py "$RUNNER_TEMP/previous-sitemap.xml" public/sitemap.xml public/status.json
       - uses: actions/upload-pages-artifact@v4
         with:
           path: public
