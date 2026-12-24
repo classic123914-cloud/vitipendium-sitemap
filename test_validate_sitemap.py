@@ -9,13 +9,15 @@ class TestCandidate(unittest.TestCase):
     def test_valid(self):
         self.assertEqual(validate(self.base,self.base,self.status(self.base)),len(self.base))
     def test_decline(self):
-        candidate = self.base[:5]
+        candidate = sorted(REQUIRED) + ['https://www.vitipendium.de/Portal:Oenologie']
         with self.assertRaisesRegex(ValueError,'decline over 10%'):
             validate(self.base,candidate,self.status(candidate))
     def test_missing_essential(self):
-        candidate = self.base[1:]
-        with self.assertRaisesRegex(ValueError,'Missing essential'):
-            validate(self.base,candidate,self.status(candidate))
+        for required in REQUIRED:
+            with self.subTest(required=required):
+                candidate = [u for u in self.base if u != required]
+                with self.assertRaisesRegex(ValueError,'Missing essential'):
+                    validate(self.base,candidate,self.status(candidate))
     def test_duplicate(self):
         candidate = self.base + [self.base[0]]
         with self.assertRaisesRegex(ValueError,'Duplicate'):
