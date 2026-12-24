@@ -8,7 +8,7 @@ Der tägliche GitHub-Workflow (09:17 Uhr Europe/Berlin) liest die öffentlichen 
 
 - HTTP 403 wird mit Zeit, URL, Status und ausgewählten Antwortheadern protokolliert. Der Job bricht ohne erneuten 403-Versuch ab: Zugriffsregel auf Serverseite prüfen; kein Tarn-User-Agent und kein Umgehen einer Sperre.
 - Bei vorübergehenden Fehlern (Netz-/Timeout, 408, 429, ausgewählte 5xx, API maxlag/ratelimited/readonly) erfolgen maximal zwei Wiederholungen unter Beachtung von Retry-After (bei längerer Wartezeit Abbruch).
-- Automatische Tests, XML-Validierung, Duplikat- und Kanonikalitätsprüfung, Pflichtartikel, Portal-Prüfung und Abgleich mit der veröffentlichten XML verhindern unvollständige Veröffentlichungen. Bei einem Rückgang über 10 % ist eine manuelle Prüfung nötig. Kein Deployment, wenn Prüfungen fehlschlagen. Neue Weinlagen-Seite wird bei Fehlen im Laufprotokoll markiert; sie wird nicht künstlich ergänzt.
+- Automatische Tests, XML-Validierung, Duplikat- und Kanonikalitätsprüfung, Pflichtartikel, Portal-Prüfung und Abgleich mit der veröffentlichten XML verhindern unvollständige Veröffentlichungen. Bei einem Rückgang über 10 % ist eine manuelle Prüfung nötig. Kein Deployment, wenn Prüfungen fehlschlagen. Die fünf am 24.12.2026 kanonisch geprüften Fachseiten (Weinlagen, Herkunfts-Schaubilder, Vorträge und Schaubilder, PPWR-Fachartikel und PPWR-Kurzfassung) sind Pflicht-URLs: bei Fehlen schlägt die Validierung fehl. Keine künstliche Ergänzung im Generator; bei einer beabsichtigten Umbenennung Pflichtliste anhand des tatsächlich kanonischen Ziels aktualisieren.
 - status.json wird erst mit einem erfolgreichen Pages-Deployment öffentlich aktualisiert. Der Zeitstempel bezeichnet die Erzeugung, nicht das Änderungsdatum aller Artikel. Der vorherige öffentliche Stand bleibt im Fehlerfall unverändert.
 - Keine automatische Sperre oder Löschung von Wiki-Artikeln: ausgeschlossene fehlerhafte Linktitel werden im Log vermerkt.
 
@@ -16,6 +16,10 @@ Der tägliche GitHub-Workflow (09:17 Uhr Europe/Berlin) liest die öffentlichen 
 
     node --test build-sitemap.test.mjs
     python3 -m unittest test_validate_sitemap
+
+## Aktueller Befund (24.12.2026)
+
+Google Search Console nennt die Wiki-Sitemap `https://www.vitipendium.de/Vitipendium:Sitemap?action=raw` als Quelle. Sie liefert gültiges XML über HTTP 200. Die Wiki-API verlangt dagegen öffentlich eine Anmeldung (403); die übliche `/sitemap.xml` antwortet mit 404 und robots.txt enthält keinen Sitemap-Verweis. Die GitHub-Pages-Sitemap ist nur der letzte erfolgreiche Stand. Nicht als aktuellen Neubau bezeichnen; keine Sperre umgehen. Bis zur serverseitigen Lösung die tatsächlich veröffentlichte Sitemap und Indexierung separat prüfen.
 
 ## Zielarchitektur (Serverbetreiber erforderlich)
 
