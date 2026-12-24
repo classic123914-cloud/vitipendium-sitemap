@@ -7,6 +7,12 @@ on:
     - cron: '17 9 * * *'
       timezone: Europe/Berlin
   workflow_dispatch:
+    inputs:
+      source:
+        description: "Wiki-Sitemap spiegeln oder direkt aus autorisierter API erzeugen"
+        type: choice
+        options: [mirror, api]
+        default: mirror
 
 concurrency:
   group: github-pages
@@ -26,8 +32,51 @@ jobs:
         run: |
           node --test build-sitemap.test.mjs
           python3 -m unittest test_validate_sitemap
-      - name: Sitemap aus der öffentlichen Wiki-API erzeugen
+      - name: Sitemap direkt aus der Wiki-API erzeugen (nur manuell, nach Freigabe)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.source == 'api' }}
         run: node build-sitemap.mjs
+      - name: Veröffentlichte Wiki-Sitemap validiert spiegeln
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.source != 'api' }}
+        run: |
+          curl --fail --silent --show-error --max-time 30 --max-filesize 52428800 \
+            'https://www.vitipendium.de/Vitipendium:Sitemap?action=raw' \
+            --output "$RUNNER_TEMP/wiki-sitemap.xml"
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          from pathlib import Path
+          import hashlib, json, os, re, shutil
+          from validate_sitemap import urls_from
+          
+          source = Path(os.environ["RUNNER_TEMP"]) / "wiki-sitemap.xml"
+          raw = source.read_bytes()
+          if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper():
+              raise ValueError("Unexpected XML DTD/entity declaration")
+          urls = urls_from(source)
+          portals = sum(u.startswith("https://www.vitipendium.de/Portal:") for u in urls)
+          public = Path("public")
+          public.mkdir(exist_ok=True)
+          (public / "sitemap.xml").write_bytes(raw)
+          now = datetime.now(timezone.utc).isoformat()
+          status = {
+              "sourceMode": "mirror",
+              "sourceUrl": "https://www.vitipendium.de/Vitipendium:Sitemap?action=raw",
+              "generatedAt": now,
+              "mirroredAt": now,
+              "sourceSha256": hashlib.sha256(raw).hexdigest(),
+              "urlCount": len(urls),
+              "namespaces": {"0": len(urls)-portals, "100": portals},
+              "sourceCoverage": "published Wiki sitemap; not an enumeration of all Wiki articles"
+          }
+          (public / "status.json").write_text(json.dumps(status, indent=2)+"\n", encoding="utf-8")
+          (public / "index.html").write_text(
+              '<!doctype html><html lang="de"><meta charset="utf-8"><meta name="robots" content="noindex">'
+              '<title>Vitipendium-Sitemap</title><p><a href="sitemap.xml">XML-Sitemap (Spiegel der veröffentlichten Wiki-Sitemap)</a></p>'
+              '<p><a href="status.json">Letzter erfolgreicher Spiegelstand</a></p></html>\n', encoding="utf-8")
+          for file in Path("verification").glob("google*.html"):
+              if file.is_file() and re.fullmatch(r"google[a-f0-9]+\.html", file.name):
+                  shutil.copyfile(file, public / file.name)
+          print(json.dumps(status))
+          PY
       - name: Letzte veröffentlichte Sitemap als Vergleich sichern
         run: |
           curl --fail --silent --show-error --max-time 30 --retry 2 --retry-max-time 60 \
